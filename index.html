@@ -135,6 +135,11 @@
             <!-- JS 動態生成 -->
         </div>
 
+        <!-- 依認領人快速篩選（自動依已認領暱稱動態產生標籤） -->
+        <div id="assigneeFilterBar" class="hidden flex-wrap items-center gap-1.5 mb-3 px-1">
+            <!-- JS 動態生成 -->
+        </div>
+
         <!-- 狀態篩選列與新增按鈕 -->
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5 bg-white p-3 rounded-2xl shadow-sm border border-gray-100">
             <div class="flex flex-wrap gap-1.5" id="statusFilters">
@@ -336,6 +341,7 @@
         let allItems = [];
         let currentCategory = '全部';
         let currentStatus = 'all';
+        let currentAssigneeFilter = 'all';
         let db = null;
         let itemsColRef = null;
         let useLocalMode = false;
@@ -344,6 +350,7 @@
         // DOM 元素
         const myNicknameInput = document.getElementById('myNicknameInput');
         const categoryTabs = document.getElementById('categoryTabs');
+        const assigneeFilterBar = document.getElementById('assigneeFilterBar');
         const itemsContainer = document.getElementById('itemsContainer');
         const formCategory = document.getElementById('formCategory');
         const syncDot = document.getElementById('syncDot');
@@ -354,20 +361,27 @@
         myNicknameInput.value = savedNickname;
         myNicknameInput.addEventListener('input', (e) => {
             localStorage.setItem('camping_my_nickname', e.target.value.trim());
+            renderAssigneeFilters();
         });
 
         // 2. 初始化分類分頁與表單下拉選單
         function initCategoryUI() {
-            const tabs = ['全部', ...CATEGORIES];
-            categoryTabs.innerHTML = tabs.map(cat => `
-                <button data-cat="${cat}" class="cat-tab whitespace-nowrap px-4 py-2 rounded-full text-xs sm:text-sm font-semibold transition-all shadow-xs ${
-                    cat === currentCategory 
-                    ? 'bg-forest text-white shadow-sm' 
-                    : 'bg-white text-gray-600 hover:bg-forest-light hover:text-forest border border-gray-200'
-                }">
-                    ${cat}
+            const tabs = ['全部', '認領總覽', ...CATEGORIES];
+            categoryTabs.innerHTML = tabs.map(cat => {
+                const isActive = cat === currentCategory;
+                const isOverview = cat === '認領總覽';
+                let btnClass = 'bg-white text-gray-600 hover:bg-forest-light hover:text-forest border border-gray-200';
+                if (isActive) {
+                    btnClass = isOverview ? 'bg-earth text-white shadow-sm' : 'bg-forest text-white shadow-sm';
+                } else if (isOverview) {
+                    btnClass = 'bg-earth-light text-earth-dark hover:bg-amber-200 border border-amber-200';
+                }
+                return `
+                <button data-cat="${cat}" class="cat-tab whitespace-nowrap px-4 py-2 rounded-full text-xs sm:text-sm font-semibold transition-all shadow-xs ${btnClass}">
+                    ${isOverview ? '👥 ' : ''}${cat}
                 </button>
-            `).join('');
+            `;
+            }).join('');
 
             categoryTabs.querySelectorAll('.cat-tab').forEach(btn => {
                 btn.addEventListener('click', () => {
@@ -378,6 +392,80 @@
             });
 
             formCategory.innerHTML = CATEGORIES.map(cat => `<option value="${cat}">${cat}</option>`).join('');
+        }
+
+        // 2.5 渲染依認領人篩選標籤列（有新增暱稱就自動產生一個標籤）
+        function renderAssigneeFilters() {
+            const myName = myNicknameInput.value.trim();
+            const counts = {};
+            const doneCounts = {};
+
+            allItems.forEach(item => {
+                const name = (item.assignee || '').trim();
+                if (name) {
+                    counts[name] = (counts[name] || 0) + 1;
+                    if (item.checked) doneCounts[name] = (doneCounts[name] || 0) + 1;
+                }
+            });
+
+            // 如果目前選中的認領人已經沒有任何項目，自動切回全部
+            if (currentAssigneeFilter !== 'all' && !counts[currentAssigneeFilter]) {
+                currentAssigneeFilter = 'all';
+            }
+
+            const names = Object.keys(counts).sort((a, b) => {
+                if (myName && a === myName) return -1;
+                if (myName && b === myName) return 1;
+                return a.localeCompare(b, 'zh-Hant');
+            });
+
+            if (names.length === 0) {
+                assigneeFilterBar.classList.add('hidden');
+                assigneeFilterBar.classList.remove('flex');
+                assigneeFilterBar.innerHTML = '';
+                return;
+            }
+
+            assigneeFilterBar.classList.remove('hidden');
+            assigneeFilterBar.classList.add('flex');
+
+            assigneeFilterBar.innerHTML = `
+                <span class="text-xs font-medium text-gray-500 mr-1 flex items-center gap-1">
+                    <i data-lucide="users" class="w-3.5 h-3.5 text-earth"></i>
+                    認領人篩選：
+                </span>
+                <button data-assignee="all" class="assignee-btn px-2.5 py-1 rounded-full text-xs font-medium transition-colors ${
+                    currentAssigneeFilter === 'all'
+                    ? 'bg-gray-800 text-white shadow-xs'
+                    : 'bg-white text-gray-600 hover:bg-gray-100 border border-gray-200'
+                }">全部成員</button>
+                ${names.map(name => {
+                    const isMe = myName && name === myName;
+                    const isActive = currentAssigneeFilter === name;
+                    const done = doneCounts[name] || 0;
+                    const total = counts[name];
+                    return `
+                        <button data-assignee="${escapeHtml(name)}" class="assignee-btn px-2.5 py-1 rounded-full text-xs font-semibold transition-all flex items-center gap-1 ${
+                            isActive
+                            ? 'bg-earth text-white shadow-xs'
+                            : isMe
+                                ? 'bg-earth-light text-earth-dark border border-amber-300 hover:bg-amber-200'
+                                : 'bg-white text-gray-700 border border-gray-200 hover:border-earth/50 hover:bg-amber-50'
+                        }">
+                            <span>${escapeHtml(name)}${isMe ? ' (我)' : ''}</span>
+                            <span class="text-[10px] px-1.5 py-0.2 rounded-full ${isActive ? 'bg-white/25 text-white' : 'bg-gray-100 text-gray-500'}">${done}/${total}</span>
+                        </button>
+                    `;
+                }).join('')}
+            `;
+
+            assigneeFilterBar.querySelectorAll('.assignee-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    currentAssigneeFilter = btn.dataset.assignee;
+                    renderItems();
+                });
+            });
+            lucide.createIcons();
         }
 
         // 3. 狀態篩選按鈕事件
@@ -420,15 +508,19 @@
         // 5. 渲染項目清單
         function renderItems() {
             updateStats();
+            renderAssigneeFilters();
 
             let filtered = allItems.filter(item => {
-                const matchCat = currentCategory === '全部' || item.category === currentCategory;
+                const isOverview = currentCategory === '認領總覽';
+                const matchCat = (currentCategory === '全部' || isOverview) ? true : item.category === currentCategory;
+                const itemAssignee = (item.assignee || '').trim();
+                const matchAssignee = currentAssigneeFilter === 'all' || itemAssignee === currentAssigneeFilter;
                 let matchStatus = true;
-                const hasAssignee = Boolean(item.assignee && item.assignee.trim() !== '');
+                const hasAssignee = Boolean(itemAssignee !== '');
                 if (currentStatus === 'unclaimed') matchStatus = !hasAssignee;
                 else if (currentStatus === 'claimed_pending') matchStatus = hasAssignee && !item.checked;
                 else if (currentStatus === 'done') matchStatus = Boolean(item.checked);
-                return matchCat && matchStatus;
+                return matchCat && matchAssignee && matchStatus;
             });
 
             if (filtered.length === 0) {
@@ -442,7 +534,55 @@
                 return;
             }
 
-            // 依分類分組顯示（當「全部」時）
+            // 「認領總覽」模式：依每位認領人分組顯示
+            if (currentCategory === '認領總覽') {
+                const myName = myNicknameInput.value.trim();
+                const groups = {};
+                filtered.forEach(item => {
+                    const key = (item.assignee || '').trim() || '尚未認領';
+                    if (!groups[key]) groups[key] = [];
+                    groups[key].push(item);
+                });
+
+                const orderedKeys = Object.keys(groups).sort((a, b) => {
+                    if (a === '尚未認領') return 1;
+                    if (b === '尚未認領') return -1;
+                    if (myName && a === myName) return -1;
+                    if (myName && b === myName) return 1;
+                    return a.localeCompare(b, 'zh-Hant');
+                });
+
+                let html = '';
+                orderedKeys.forEach(key => {
+                    const items = groups[key];
+                    const catDone = items.filter(i => i.checked).length;
+                    const isUnclaimed = key === '尚未認領';
+                    const isMe = myName && key === myName;
+                    html += `
+                        <section class="mb-6">
+                            <div class="flex items-center justify-between mb-2.5 px-1">
+                                <h2 class="text-sm sm:text-base font-bold ${isUnclaimed ? 'text-gray-500' : 'text-earth-dark'} flex items-center gap-2">
+                                    <span class="w-2.5 h-2.5 rounded-full ${isUnclaimed ? 'bg-gray-300' : 'bg-earth'}"></span>
+                                    ${escapeHtml(key)}${isMe ? ' (我)' : ''}
+                                </h2>
+                                <span class="text-xs text-gray-500 font-medium bg-white px-2.5 py-0.5 rounded-full border border-gray-200">
+                                    已買 ${catDone} / ${items.length}
+                                </span>
+                            </div>
+                            <div class="grid grid-cols-1 gap-2.5">
+                                ${items.map(item => renderItemCard(item)).join('')}
+                            </div>
+                        </section>
+                    `;
+                });
+
+                itemsContainer.innerHTML = html;
+                lucide.createIcons();
+                bindCardEvents();
+                return;
+            }
+
+            // 一般模式：依分類分組顯示
             const groups = {};
             filtered.forEach(item => {
                 if (!groups[item.category]) groups[item.category] = [];
