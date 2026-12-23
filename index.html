@@ -255,6 +255,34 @@
         </div>
     </div>
 
+    <!-- 新增子項認領 Modal -->
+    <div id="subItemModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 backdrop-blur-xs p-4">
+        <div class="bg-white rounded-2xl w-full max-w-sm shadow-xl overflow-hidden">
+            <div class="bg-forest text-white px-5 py-3 flex items-center justify-between">
+                <h2 class="font-bold text-base">新增子項 / 分攤認領</h2>
+                <button type="button" id="closeSubItemModal" class="text-white/80 hover:text-white p-1">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <form id="subItemForm" class="p-5 space-y-3.5">
+                <input type="hidden" id="subParentId">
+                <p id="subParentTitle" class="text-xs font-semibold text-forest bg-forest-light px-3 py-1.5 rounded-lg"></p>
+                <div>
+                    <label class="block text-xs font-semibold text-gray-600 mb-1">認領人 *</label>
+                    <input type="text" id="subAssigneeInput" required placeholder="輸入認領人姓名" class="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-forest">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-gray-600 mb-1">負責數量 / 內容 *</label>
+                    <input type="text" id="subNoteInput" required placeholder="例：2 桶、1 個砧板、500g" class="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-forest">
+                </div>
+                <div class="flex justify-end gap-2 pt-1">
+                    <button type="button" id="cancelSubItemBtn" class="px-4 py-2 rounded-xl text-sm font-medium text-gray-600 bg-gray-100 hover:bg-gray-200">取消</button>
+                    <button type="submit" class="px-4 py-2 rounded-xl text-sm font-semibold text-white bg-forest hover:bg-forest-dark">新增子項</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <!-- Toast 提示訊息 -->
     <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden bg-gray-900 text-white text-xs sm:text-sm px-4 py-2.5 rounded-full shadow-lg flex items-center gap-2">
         <span id="toastMessage">已更新</span>
@@ -414,6 +442,14 @@
                     counts[name] = (counts[name] || 0) + 1;
                     if (item.checked) doneCounts[name] = (doneCounts[name] || 0) + 1;
                 }
+                const subs = Array.isArray(item.subItems) ? item.subItems : [];
+                subs.forEach(sub => {
+                    const subName = (sub.assignee || '').trim();
+                    if (subName) {
+                        counts[subName] = (counts[subName] || 0) + 1;
+                        if (sub.checked) doneCounts[subName] = (doneCounts[subName] || 0) + 1;
+                    }
+                });
             });
 
             // 如果目前選中的認領人已經沒有任何項目，自動切回全部
@@ -522,9 +558,11 @@
                 const isOverview = currentCategory === '認領總覽';
                 const matchCat = (currentCategory === '全部' || isOverview) ? true : item.category === currentCategory;
                 const itemAssignee = (item.assignee || '').trim();
-                const matchAssignee = currentAssigneeFilter === 'all' || itemAssignee === currentAssigneeFilter;
+                const subs = Array.isArray(item.subItems) ? item.subItems : [];
+                const matchSubAssignee = subs.some(s => (s.assignee || '').trim() === currentAssigneeFilter);
+                const matchAssignee = currentAssigneeFilter === 'all' || itemAssignee === currentAssigneeFilter || matchSubAssignee;
                 let matchStatus = true;
-                const hasAssignee = Boolean(itemAssignee !== '');
+                const hasAssignee = Boolean(itemAssignee !== '' || subs.some(s => (s.assignee || '').trim() !== ''));
                 if (currentStatus === 'unclaimed') matchStatus = !hasAssignee;
                 else if (currentStatus === 'claimed_pending') matchStatus = hasAssignee && !item.checked;
                 else if (currentStatus === 'done') matchStatus = Boolean(item.checked);
@@ -547,9 +585,23 @@
                 const myName = myNicknameInput.value.trim();
                 const groups = {};
                 filtered.forEach(item => {
-                    const key = (item.assignee || '').trim() || '尚未認領';
-                    if (!groups[key]) groups[key] = [];
-                    groups[key].push(item);
+                    const key = (item.assignee || '').trim();
+                    const subs = Array.isArray(item.subItems) ? item.subItems : [];
+                    if (key) {
+                        if (!groups[key]) groups[key] = [];
+                        if (!groups[key].some(i => i.id === item.id)) groups[key].push(item);
+                    }
+                    subs.forEach(sub => {
+                        const subKey = (sub.assignee || '').trim();
+                        if (subKey) {
+                            if (!groups[subKey]) groups[subKey] = [];
+                            if (!groups[subKey].some(i => i.id === item.id)) groups[subKey].push(item);
+                        }
+                    });
+                    if (!key && !subs.some(s => (s.assignee || '').trim())) {
+                        if (!groups['尚未認領']) groups['尚未認領'] = [];
+                        groups['尚未認領'].push(item);
+                    }
                 });
 
                 const orderedKeys = Object.keys(groups).sort((a, b) => {
@@ -640,6 +692,7 @@
 
         function renderItemCard(item) {
             const hasAssignee = item.assignee && item.assignee.trim() !== '';
+            const subItems = Array.isArray(item.subItems) ? item.subItems : [];
             return `
                 <div class="bg-white rounded-2xl p-3.5 sm:p-4 shadow-xs border border-gray-100 hover:border-forest/30 transition-all ${item.checked ? 'item-done bg-gray-50/70' : ''}" data-id="${item.id}">
                     <div class="flex items-start gap-3">
@@ -705,6 +758,10 @@
                             `}
 
                             <div class="flex items-center gap-1">
+                                <button data-action="add-sub" class="px-2 py-1 text-[11px] font-semibold text-forest bg-forest-light hover:bg-green-200/70 rounded-lg transition-colors flex items-center gap-0.5" title="新增子項 / 多人分攤">
+                                    <i data-lucide="git-branch-plus" class="w-3 h-3"></i>
+                                    子項
+                                </button>
                                 <button data-action="open-edit" class="p-1.5 text-gray-400 hover:text-forest hover:bg-forest-light rounded-lg transition-colors" title="完整編輯">
                                     <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
                                 </button>
@@ -714,6 +771,23 @@
                             </div>
                         </div>
                     </div>
+
+                    ${subItems.length > 0 ? `
+                        <div class="mt-3 pt-2.5 border-t border-gray-100 pl-6 sm:pl-8 space-y-1.5">
+                            ${subItems.map(sub => `
+                                <div class="flex items-center justify-between gap-2 bg-cream/70 rounded-xl px-3 py-1.5 text-xs border border-gray-100 ${sub.checked ? 'opacity-60' : ''}">
+                                    <div class="flex items-center gap-2 min-w-0">
+                                        <input type="checkbox" ${sub.checked ? 'checked' : ''} data-action="toggle-sub" data-sub-id="${sub.id}" class="w-4 h-4 rounded border-gray-300 text-forest focus:ring-forest cursor-pointer accent-forest shrink-0">
+                                        <span class="px-1.5 py-0.5 rounded-md bg-earth-light text-earth-dark font-semibold shrink-0">${escapeHtml(sub.assignee)}</span>
+                                        <span class="text-gray-700 font-medium truncate ${sub.checked ? 'line-through text-gray-400' : ''}">${escapeHtml(sub.note)}</span>
+                                    </div>
+                                    <button data-action="delete-sub" data-sub-id="${sub.id}" class="text-gray-400 hover:text-red-500 p-1 rounded shrink-0" title="刪除此子項">
+                                        <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                                    </button>
+                                </div>
+                            `).join('')}
+                        </div>
+                    ` : ''}
                 </div>
             `;
         }
@@ -766,6 +840,36 @@
                 if (delBtn) {
                     delBtn.addEventListener('click', () => openDeleteModal(item));
                 }
+
+                // 新增子項
+                const addSubBtn = card.querySelector('[data-action="add-sub"]');
+                if (addSubBtn) {
+                    addSubBtn.addEventListener('click', () => openSubItemModal(item));
+                }
+
+                // 勾選子項
+                card.querySelectorAll('[data-action="toggle-sub"]').forEach(cb => {
+                    cb.addEventListener('change', async (e) => {
+                        const subId = cb.dataset.subId;
+                        const currentSubs = Array.isArray(item.subItems) ? [...item.subItems] : [];
+                        const targetSub = currentSubs.find(s => s.id === subId);
+                        if (targetSub) {
+                            targetSub.checked = e.target.checked;
+                            await updateItemField(id, { subItems: currentSubs });
+                            showToast(e.target.checked ? `已勾選子項：${targetSub.assignee}` : `已取消子項勾選`);
+                        }
+                    });
+                });
+
+                // 刪除子項
+                card.querySelectorAll('[data-action="delete-sub"]').forEach(btn => {
+                    btn.addEventListener('click', async () => {
+                        const subId = btn.dataset.subId;
+                        const currentSubs = (Array.isArray(item.subItems) ? item.subItems : []).filter(s => s.id !== subId);
+                        await updateItemField(id, { subItems: currentSubs });
+                        showToast('已刪除子項');
+                    });
+                });
 
                 // 行內編輯（點擊品項名稱、數量或備註）
                 card.querySelectorAll('[data-action="inline-edit"]').forEach(el => {
@@ -997,6 +1101,48 @@
                 console.error('刪除失敗:', err);
                 showToast('刪除失敗，請檢查連線');
             }
+        });
+
+        // 9.5 新增子項認領 Modal 邏輯
+        const subItemModal = document.getElementById('subItemModal');
+        const subItemForm = document.getElementById('subItemForm');
+        function openSubItemModal(item) {
+            document.getElementById('subParentId').value = item.id;
+            document.getElementById('subParentTitle').textContent = `主項目：${item.name}${item.quantity ? '（' + item.quantity + '）' : ''}`;
+            document.getElementById('subAssigneeInput').value = myNicknameInput.value.trim() || '';
+            document.getElementById('subNoteInput').value = '';
+            subItemModal.classList.remove('hidden');
+            subItemModal.classList.add('flex');
+            document.getElementById(myNicknameInput.value.trim() ? 'subNoteInput' : 'subAssigneeInput').focus();
+        }
+        function closeSubItemModal() {
+            subItemModal.classList.add('hidden');
+            subItemModal.classList.remove('flex');
+        }
+        document.getElementById('closeSubItemModal').addEventListener('click', closeSubItemModal);
+        document.getElementById('cancelSubItemBtn').addEventListener('click', closeSubItemModal);
+        subItemForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const parentId = document.getElementById('subParentId').value;
+            const assignee = document.getElementById('subAssigneeInput').value.trim();
+            const note = document.getElementById('subNoteInput').value.trim();
+            if (!parentId || !assignee || !note) return;
+
+            myNicknameInput.value = assignee;
+            localStorage.setItem('camping_my_nickname', assignee);
+
+            const parentItem = allItems.find(i => i.id === parentId);
+            if (!parentItem) return;
+            const currentSubs = Array.isArray(parentItem.subItems) ? [...parentItem.subItems] : [];
+            currentSubs.push({
+                id: 'sub_' + Date.now(),
+                assignee,
+                note,
+                checked: false
+            });
+            await updateItemField(parentId, { subItems: currentSubs });
+            showToast(`${assignee} 已新增子項認領！`);
+            closeSubItemModal();
         });
 
         // 10. 初始化 Firebase 與即時同步（支援直接部署到 GitHub Pages）
