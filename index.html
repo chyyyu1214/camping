@@ -1,0 +1,946 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>12/25–12/27 露營採買與分工清單（12大4小 / 16人）</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Noto Sans TC -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Noto Sans TC"', 'sans-serif'],
+                    },
+                    colors: {
+                        forest: {
+                            DEFAULT: '#2D5A27',
+                            dark: '#1E3F1A',
+                            light: '#E8F0E6',
+                        },
+                        cream: '#F8F6F0',
+                        earth: {
+                            DEFAULT: '#D97706',
+                            dark: '#B45309',
+                            light: '#FEF3C7',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #F8F6F0;
+            color: #1F2937;
+            -webkit-tap-highlight-color: transparent;
+        }
+        /* 自訂捲軸，讓水平分頁更美觀 */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        /* 勾選框動畫 */
+        .checkbox-custom:checked {
+            background-color: #2D5A27;
+            border-color: #2D5A27;
+        }
+        .item-done {
+            opacity: 0.6;
+        }
+        .item-done .item-text {
+            text-decoration: line-through;
+            color: #6B7280;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- 頂部標題區與進度儀表板 -->
+    <header class="bg-forest text-white shadow-md sticky top-0 z-30">
+        <div class="max-w-5xl mx-auto px-4 py-4 sm:py-5">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+                <div>
+                    <div class="flex items-center gap-2">
+                        <i data-lucide="tent" class="w-6 h-6 text-amber-300 shrink-0"></i>
+                        <h1 class="text-xl sm:text-2xl font-bold tracking-wide">12/25–12/27 露營採買與分工清單</h1>
+                    </div>
+                    <p class="text-forest-light text-xs sm:text-sm mt-1">12大4小（共16人）｜點擊項目即可認領、修改或新增（即時雲端同步）</p>
+                </div>
+
+                <!-- 我的暱稱快速輸入框 -->
+                <div class="flex items-center bg-white/10 backdrop-blur-sm rounded-xl p-1.5 pl-3 border border-white/20 w-full md:w-auto">
+                    <i data-lucide="user-circle" class="w-4 h-4 text-amber-200 mr-2 shrink-0"></i>
+                    <label for="myNicknameInput" class="text-xs text-forest-light whitespace-nowrap mr-2">我的暱稱</label>
+                    <input 
+                        type="text" 
+                        id="myNicknameInput" 
+                        placeholder="輸入名字方便一鍵認領" 
+                        class="bg-white text-gray-800 text-sm px-2.5 py-1 rounded-lg outline-none focus:ring-2 focus:ring-earth w-full md:w-40 placeholder:text-gray-400"
+                    >
+                </div>
+            </div>
+
+            <!-- 即時統計卡片與進度條 -->
+            <div class="grid grid-cols-3 sm:grid-cols-4 gap-2 sm:gap-3 mt-4">
+                <div class="bg-white/10 rounded-xl p-2.5 sm:px-3.5 sm:py-2 border border-white/15">
+                    <div class="text-[11px] sm:text-xs text-forest-light">總項目數</div>
+                    <div class="text-lg sm:text-xl font-bold mt-0.5" id="statTotal">0</div>
+                </div>
+                <div class="bg-white/10 rounded-xl p-2.5 sm:px-3.5 sm:py-2 border border-white/15">
+                    <div class="text-[11px] sm:text-xs text-amber-200">待認領</div>
+                    <div class="text-lg sm:text-xl font-bold text-amber-300 mt-0.5" id="statUnclaimed">0</div>
+                </div>
+                <div class="bg-white/10 rounded-xl p-2.5 sm:px-3.5 sm:py-2 border border-white/15">
+                    <div class="text-[11px] sm:text-xs text-forest-light">已認領</div>
+                    <div class="text-lg sm:text-xl font-bold mt-0.5" id="statClaimed">0</div>
+                </div>
+                <div class="col-span-3 sm:col-span-1 bg-white/15 rounded-xl p-2.5 sm:px-3.5 sm:py-2 border border-white/20 flex flex-col justify-center">
+                    <div class="flex justify-between items-center text-xs mb-1.5">
+                        <span class="text-forest-light">已買齊進度</span>
+                        <span class="font-bold text-amber-300" id="statProgressText">0% (0/0)</span>
+                    </div>
+                    <div class="w-full bg-black/20 rounded-full h-2.5 overflow-hidden">
+                        <div id="statProgressBar" class="bg-earth h-full rounded-full transition-all duration-300" style="width: 0%"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主內容區 -->
+    <main class="max-w-5xl w-full mx-auto px-4 py-5 flex-1">
+
+        <!-- 同步狀態提示 -->
+        <div id="syncBanner" class="mb-3 flex items-center justify-between text-xs text-gray-500 px-1">
+            <div class="flex items-center gap-1.5">
+                <span id="syncDot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+                <span id="syncText">正在連線至雲端資料庫...</span>
+            </div>
+            <div class="hidden sm:block text-gray-400">💡 點擊品項名稱、數量或備註可直接修改</div>
+        </div>
+
+        <!-- 分類分頁切換 -->
+        <div class="flex overflow-x-auto no-scrollbar gap-2 pb-2 mb-3" id="categoryTabs">
+            <!-- JS 動態生成 -->
+        </div>
+
+        <!-- 狀態篩選列與新增按鈕 -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5 bg-white p-3 rounded-2xl shadow-sm border border-gray-100">
+            <div class="flex flex-wrap gap-1.5" id="statusFilters">
+                <button data-status="all" class="status-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-medium transition-colors bg-forest text-white">全部</button>
+                <button data-status="unclaimed" class="status-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-medium transition-colors bg-gray-100 text-gray-600 hover:bg-gray-200">未認領</button>
+                <button data-status="claimed_pending" class="status-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-medium transition-colors bg-gray-100 text-gray-600 hover:bg-gray-200">已認領未買</button>
+                <button data-status="done" class="status-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-medium transition-colors bg-gray-100 text-gray-600 hover:bg-gray-200">已買齊</button>
+            </div>
+            <button id="openAddModalBtn" class="flex items-center justify-center gap-1.5 bg-earth hover:bg-earth-dark text-white px-4 py-2 rounded-xl text-sm font-semibold shadow-sm transition-all active:scale-95 shrink-0">
+                <i data-lucide="plus" class="w-4 h-4"></i>
+                新增採買項目
+            </button>
+        </div>
+
+        <!-- 清單容器 -->
+        <div id="itemsContainer" class="space-y-3">
+            <!-- 載入中骨架 -->
+            <div class="bg-white rounded-2xl p-8 text-center text-gray-400 shadow-sm border border-gray-100">
+                <i data-lucide="loader-2" class="w-6 h-6 animate-spin mx-auto mb-2 text-forest"></i>
+                <p class="text-sm">正在載入露營採買清單...</p>
+            </div>
+        </div>
+    </main>
+
+    <!-- 頁尾 -->
+    <footer class="max-w-5xl w-full mx-auto px-4 py-6 text-center text-xs text-gray-400">
+        12/25–12/27 露營採買與分工清單 · 所有修改即時同步給全體成員
+    </footer>
+
+    <!-- 新增 / 編輯項目 Modal -->
+    <div id="itemModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 backdrop-blur-xs p-4">
+        <div class="bg-white rounded-2xl w-full max-w-md shadow-xl overflow-hidden animate-[fadeIn_0.15s_ease-out]">
+            <div class="bg-forest text-white px-5 py-3.5 flex items-center justify-between">
+                <h2 id="modalTitle" class="font-bold text-base">新增採買項目</h2>
+                <button type="button" id="closeItemModal" class="text-white/80 hover:text-white p-1">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <form id="itemForm" class="p-5 space-y-3.5">
+                <input type="hidden" id="editItemId">
+                <div>
+                    <label class="block text-xs font-semibold text-gray-600 mb-1">餐別 / 分類 *</label>
+                    <select id="formCategory" required class="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-forest bg-white">
+                        <!-- JS 動態填入 -->
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-gray-600 mb-1">子類別標籤（選填，如：肉類、飲品）</label>
+                    <input type="text" id="formSubcategory" placeholder="例：關東煮料、配料" class="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-forest">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-gray-600 mb-1">品項名稱 *</label>
+                    <input type="text" id="formName" required placeholder="請輸入品項名稱" class="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-forest">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-gray-600 mb-1">建議數量</label>
+                    <input type="text" id="formQuantity" placeholder="例：2 包、1 公斤" class="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-forest">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-gray-600 mb-1">備註</label>
+                    <textarea id="formNote" rows="2" placeholder="例：建議先切好、不吃辣..." class="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-forest"></textarea>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-gray-600 mb-1">認領人（留白代表待認領）</label>
+                    <input type="text" id="formAssignee" placeholder="輸入認領人姓名" class="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-forest">
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" id="cancelItemModal" class="px-4 py-2 rounded-xl text-sm font-medium text-gray-600 bg-gray-100 hover:bg-gray-200">取消</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl text-sm font-semibold text-white bg-forest hover:bg-forest-dark shadow-sm">儲存</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 認領人快速輸入 / 修改 Modal -->
+    <div id="claimModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 backdrop-blur-xs p-4">
+        <div class="bg-white rounded-2xl w-full max-w-sm shadow-xl overflow-hidden">
+            <div class="bg-earth text-white px-5 py-3 flex items-center justify-between">
+                <h2 class="font-bold text-base">設定認領人</h2>
+                <button type="button" id="closeClaimModal" class="text-white/80 hover:text-white p-1">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div class="p-5 space-y-4">
+                <p id="claimItemTitle" class="text-sm font-medium text-gray-700"></p>
+                <input type="hidden" id="claimItemId">
+                <div>
+                    <label class="block text-xs font-semibold text-gray-600 mb-1">認領人姓名</label>
+                    <input type="text" id="claimAssigneeInput" placeholder="輸入你的名字" class="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-earth">
+                    <p class="text-[11px] text-gray-400 mt-1">若想取消認領，請將此欄位清空或點擊「取消認領」</p>
+                </div>
+                <div class="flex items-center justify-between pt-1">
+                    <button type="button" id="clearClaimBtn" class="px-3 py-2 rounded-xl text-xs font-medium text-red-600 bg-red-50 hover:bg-red-100">取消認領</button>
+                    <div class="flex gap-2">
+                        <button type="button" id="cancelClaimBtn" class="px-4 py-2 rounded-xl text-sm font-medium text-gray-600 bg-gray-100 hover:bg-gray-200">取消</button>
+                        <button type="button" id="saveClaimBtn" class="px-4 py-2 rounded-xl text-sm font-semibold text-white bg-earth hover:bg-earth-dark">確認認領</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 刪除確認 Modal (避免使用 confirm()) -->
+    <div id="deleteModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 backdrop-blur-xs p-4">
+        <div class="bg-white rounded-2xl w-full max-w-sm shadow-xl overflow-hidden p-5">
+            <h3 class="text-base font-bold text-gray-800 mb-2">確定要刪除這個項目嗎？</h3>
+            <p id="deleteItemName" class="text-sm text-gray-500 mb-5"></p>
+            <input type="hidden" id="deleteItemId">
+            <div class="flex justify-end gap-2">
+                <button type="button" id="cancelDeleteBtn" class="px-4 py-2 rounded-xl text-sm font-medium text-gray-600 bg-gray-100 hover:bg-gray-200">取消</button>
+                <button type="button" id="confirmDeleteBtn" class="px-4 py-2 rounded-xl text-sm font-semibold text-white bg-red-600 hover:bg-red-700">確定刪除</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast 提示訊息 -->
+    <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden bg-gray-900 text-white text-xs sm:text-sm px-4 py-2.5 rounded-full shadow-lg flex items-center gap-2">
+        <span id="toastMessage">已更新</span>
+    </div>
+
+    <!-- Firebase SDK 與應用程式邏輯 -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { 
+            getFirestore, collection, doc, addDoc, updateDoc, deleteDoc, onSnapshot, getDocs, writeBatch 
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // 全域分類定義
+        const CATEGORIES = [
+            '12/25(五) 晚餐',
+            '12/26(六) 早餐',
+            '12/26(六) 午餐',
+            '12/26(六) 晚餐',
+            '12/27(日) 早餐',
+            '調味與耗材'
+        ];
+
+        // 預設匯入的完整 49 項露營採買資料
+        const SEED_DATA = [
+            // 12/25(五) 晚餐
+            { category: '12/25(五) 晚餐', subcategory: '關東煮湯底', name: '昆布柴魚高湯包 / 湯底磚', quantity: '3～4 包', note: '約可煮 2 大鍋，水不夠可再加', assignee: '', checked: false, order: 1 },
+            { category: '12/25(五) 晚餐', subcategory: '關東煮料', name: '白蘿蔔', quantity: '3～4 條', note: '建議在家先削皮切塊、川燙過，現場煮更快軟', assignee: '', checked: false, order: 2 },
+            { category: '12/25(五) 晚餐', subcategory: '關東煮料', name: '玉米筍 / 甜玉米', quantity: '玉米 4 根 (或玉米筍 3 盒)', note: '切段，小朋友很愛', assignee: '', checked: false, order: 3 },
+            { category: '12/25(五) 晚餐', subcategory: '關東煮料', name: '綜合關東煮/火鍋料', quantity: '4～5 大包 (約 1.5~2 kg)', note: '黑輪、米血、貢丸、魚板、甜不辣等', assignee: '', checked: false, order: 4 },
+            { category: '12/25(五) 晚餐', subcategory: '關東煮料', name: '杏鮑菇 / 金針菇', quantity: '杏鮑菇 2 包、金針菇 3 包', note: '增加口感與蔬菜量', assignee: '', checked: false, order: 5 },
+            { category: '12/25(五) 晚餐', subcategory: '關東煮料', name: '油豆腐 / 凍豆腐', quantity: '2～3 盒', note: '吸飽湯汁很好吃', assignee: '', checked: false, order: 6 },
+            { category: '12/25(五) 晚餐', subcategory: '主食 (擇一)', name: '讚岐烏龍麵 / 王子麵', quantity: '10～12 包', note: '最省事的主食替代方案', assignee: '', checked: false, order: 7 },
+            { category: '12/25(五) 晚餐', subcategory: '主食 (擇一)', name: '白飯 (若要炒飯)', quantity: '6～8 杯米量', note: '搭配蛋 6 顆、蔥花炒成肉絲或蛋炒飯', assignee: '', checked: false, order: 8 },
+            { category: '12/25(五) 晚餐', subcategory: '炒菜', name: '高麗菜', quantity: '2 顆', note: '耐放好炒', assignee: '', checked: false, order: 9 },
+            { category: '12/25(五) 晚餐', subcategory: '炒菜', name: '當季葉菜 (A菜/空心菜)', quantity: '4～5 把', note: '建議先挑好洗淨瀝乾裝袋', assignee: '', checked: false, order: 10 },
+            { category: '12/25(五) 晚餐', subcategory: '炒菜', name: '蒜頭', quantity: '1 大球', note: '爆香用', assignee: '', checked: false, order: 11 },
+            // 12/26(六) 早餐
+            { category: '12/26(六) 早餐', subcategory: '主食', name: '冷凍蛋餅皮', quantity: '2～3 包 (約 20~30 片)', note: '抓每人 1~1.5 片', assignee: '', checked: false, order: 12 },
+            { category: '12/26(六) 早餐', subcategory: '主食', name: '吐司', quantity: '3 條 (白吐司或鮮奶吐司)', note: '抓每人 1~2 份三明治', assignee: '', checked: false, order: 13 },
+            { category: '12/26(六) 早餐', subcategory: '配料', name: '雞蛋', quantity: '3 盒 (共 30 顆)', note: '蛋餅、火腿蛋吐司都會用到', assignee: '', checked: false, order: 14 },
+            { category: '12/26(六) 早餐', subcategory: '配料', name: '火腿片', quantity: '3～4 包 (約 30~40 片)', note: '', assignee: '', checked: false, order: 15 },
+            { category: '12/26(六) 早餐', subcategory: '配料', name: '起司片', quantity: '2 大包 (約 24 片)', note: '加蛋餅或吐司都很加分', assignee: '', checked: false, order: 16 },
+            { category: '12/26(六) 早餐', subcategory: '配料', name: '肉鬆 / 玉米粒', quantity: '肉鬆 1 罐、玉米罐頭 2 罐', note: '給小朋友做玉米蛋餅/肉鬆吐司', assignee: '', checked: false, order: 17 },
+            { category: '12/26(六) 早餐', subcategory: '飲品', name: '美祿鋁箔包', quantity: '12 瓶', note: '兩天早餐共用', assignee: '', checked: false, order: 18 },
+            { category: '12/26(六) 早餐', subcategory: '飲品', name: '豆漿鋁箔包', quantity: '12 瓶', note: '兩天早餐共用，無糖/微糖各半', assignee: '', checked: false, order: 19 },
+            { category: '12/26(六) 早餐', subcategory: '飲品', name: '濾掛咖啡 / 沖泡咖啡', quantity: '16～20 包', note: '兩天早餐共用，大人提神必備', assignee: '', checked: false, order: 20 },
+            // 12/26(六) 午餐
+            { category: '12/26(六) 午餐', subcategory: '咖哩飯', name: '咖哩塊', quantity: '2 大盒 (甘口+中辛各1)', note: '照顧不吃辣的小朋友', assignee: '', checked: false, order: 21 },
+            { category: '12/26(六) 午餐', subcategory: '咖哩飯', name: '去骨雞腿肉 / 豬梅花', quantity: '1.5～2 公斤', note: '可請肉攤切塊', assignee: '', checked: false, order: 22 },
+            { category: '12/26(六) 午餐', subcategory: '咖哩飯', name: '馬鈴薯、紅蘿蔔', quantity: '馬鈴薯 4~5 顆、紅蘿蔔 2 條', note: '建議在家先切塊川燙或微波半熟', assignee: '', checked: false, order: 23 },
+            { category: '12/26(六) 午餐', subcategory: '咖哩飯', name: '洋蔥', quantity: '3 顆', note: '炒香用', assignee: '', checked: false, order: 24 },
+            { category: '12/26(六) 午餐', subcategory: '咖哩飯', name: '白米', quantity: '8～10 杯米', note: '若有煮飯鍋/荷蘭鍋煮', assignee: '', checked: false, order: 25 },
+            { category: '12/26(六) 午餐', subcategory: '水餃', name: '冷凍水餃', quantity: '4～5 大包 (約 160~200 顆)', note: '豬肉/高麗菜/玉米口味混合', assignee: '', checked: false, order: 26 },
+            { category: '12/26(六) 午餐', subcategory: '煮泡麵', name: '泡麵 (辛拉麵/統一肉燥)', quantity: '10～12 包', note: '搭配火鍋料煮一鍋', assignee: '', checked: false, order: 27 },
+            { category: '12/26(六) 午餐', subcategory: '玉米濃湯', name: '濃湯包 (康寶)', quantity: '4～5 包', note: '', assignee: '', checked: false, order: 28 },
+            { category: '12/26(六) 午餐', subcategory: '玉米濃湯', name: '雞蛋、玉米罐頭', quantity: '蛋 6 顆、玉米 2 罐', note: '增加濃湯豐富度', assignee: '', checked: false, order: 29 },
+            // 12/26(六) 晚餐
+            { category: '12/26(六) 晚餐', subcategory: '雞湯', name: '全雞 / 切塊雞腿肉', quantity: '2 隻 (或雞腿肉 2 公斤)', note: '建議先請攤販剁好', assignee: '', checked: false, order: 30 },
+            { category: '12/26(六) 晚餐', subcategory: '雞湯', name: '燉湯料 (香菇/蒜頭/剝皮辣椒)', quantity: '依口味擇一', note: '若煮剝皮辣椒雞湯可買 2 罐', assignee: '', checked: false, order: 31 },
+            { category: '12/26(六) 晚餐', subcategory: '雞湯', name: '高麗菜 / 蛤蜊', quantity: '高麗菜半顆、蛤蜊 2 斤', note: '加蛤蜊湯頭超鮮甜', assignee: '', checked: false, order: 32 },
+            { category: '12/26(六) 晚餐', subcategory: '烤肉', name: '肉片 (豬五花/梅花/牛五花)', quantity: '共約 3～4 公斤', note: '抓每人約 200~250g，可部分先醃好', assignee: '', checked: false, order: 33 },
+            { category: '12/26(六) 晚餐', subcategory: '烤肉', name: '香腸 / 德式香腸 / 雞翅', quantity: '香腸 2 斤、雞翅 15~20 隻', note: '', assignee: '', checked: false, order: 34 },
+            { category: '12/26(六) 晚餐', subcategory: '烤肉', name: '海鮮 (蝦子/絲瓜/蛤蜊)', quantity: '蝦子 2 盒、絲瓜 2 條、蛤蜊 1 斤', note: '蛤蜊絲瓜用鋁箔盒裝放烤網煮', assignee: '', checked: false, order: 35 },
+            { category: '12/26(六) 晚餐', subcategory: '烤肉', name: '烤肉蔬菜 (甜椒/杏鮑菇/玉米筍)', quantity: '甜椒 4 顆、杏鮑菇 2 包、玉米筍 2 盒', note: '解膩用', assignee: '', checked: false, order: 36 },
+            { category: '12/26(六) 晚餐', subcategory: '烤肉', name: '吐司 / 甜不辣 / 豆干', quantity: '吐司 1 條、甜不辣 2 包、豆干 2 包', note: '烤肉經典配料', assignee: '', checked: false, order: 37 },
+            { category: '12/26(六) 晚餐', subcategory: '甜點', name: '冷凍湯圓 (芝麻/花生)', quantity: '3～4 盒 (約 30~40 顆)', note: '另可備黑糖塊/紅豆湯罐頭 2 罐', assignee: '', checked: false, order: 38 },
+            // 12/27(日) 早餐
+            { category: '12/27(日) 早餐', subcategory: '主食', name: '泡麵 (統一肉燥/維力炸醬)', quantity: '12～15 包', note: '炒泡麵用', assignee: '', checked: false, order: 39 },
+            { category: '12/27(日) 早餐', subcategory: '主食', name: '冷凍蔥油餅', quantity: '2～3 包 (約 15~20 片)', note: '加蛋更好吃', assignee: '', checked: false, order: 40 },
+            { category: '12/27(日) 早餐', subcategory: '配料', name: '雞蛋', quantity: '2 盒 (20 顆)', note: '蔥油餅加蛋 + 炒泡麵拌蛋', assignee: '', checked: false, order: 41 },
+            { category: '12/27(日) 早餐', subcategory: '配料', name: '肉絲 / 高麗菜 / 紅蘿蔔絲', quantity: '肉絲 600g、高麗菜 1 顆', note: '有剩肉片/青菜也可以丟進去清庫存', assignee: '', checked: false, order: 42 },
+            // 調味與耗材
+            { category: '調味與耗材', subcategory: '調味品', name: '沙拉油、醬油、鹽、胡椒粉、糖', quantity: '各 1 小瓶/小罐', note: '炒菜、煎蛋、炒泡麵必備', assignee: '', checked: false, order: 43 },
+            { category: '調味與耗材', subcategory: '調味品', name: '烤肉醬、胡椒鹽', quantity: '烤肉醬 2 罐、胡椒鹽 1 罐', note: '刷肉與烤物沾粉', assignee: '', checked: false, order: 44 },
+            { category: '調味與耗材', subcategory: '調味品', name: '醬油膏、番茄醬、香油', quantity: '各 1 瓶', note: '蛋餅、水餃、吐司通用', assignee: '', checked: false, order: 45 },
+            { category: '調味與耗材', subcategory: '耗材', name: '飲用水 (桶裝水)', quantity: '3～4 大桶 (約 6L/桶)', note: '煮湯、煮飯、泡咖啡、泡麵用量大', assignee: '', checked: false, order: 46 },
+            { category: '調味與耗材', subcategory: '耗材', name: '紙碗、紙盤、免洗筷、湯匙', quantity: '各 2～3 條', note: '建議自備環保餐具更佳', assignee: '', checked: false, order: 47 },
+            { category: '調味與耗材', subcategory: '耗材', name: '鋁箔紙、烤肉網、木炭、火種', quantity: '鋁箔紙 1 捲、木炭 2~3 包', note: '確認營區是否提供烤肉架', assignee: '', checked: false, order: 48 },
+            { category: '調味與耗材', subcategory: '耗材', name: '廚房紙巾、濕紙巾、垃圾袋', quantity: '各 1～2 捲', note: '擦手、擦烤盤油垢必備', assignee: '', checked: false, order: 49 }
+        ];
+
+        // 狀態管理
+        let allItems = [];
+        let currentCategory = '全部';
+        let currentStatus = 'all';
+        let db = null;
+        let itemsColRef = null;
+        let useLocalMode = false;
+        const LOCAL_STORAGE_KEY = 'camping_checklist_items_v1';
+
+        // DOM 元素
+        const myNicknameInput = document.getElementById('myNicknameInput');
+        const categoryTabs = document.getElementById('categoryTabs');
+        const itemsContainer = document.getElementById('itemsContainer');
+        const formCategory = document.getElementById('formCategory');
+        const syncDot = document.getElementById('syncDot');
+        const syncText = document.getElementById('syncText');
+
+        // 1. 初始化「我的暱稱」（讀取 localStorage）
+        const savedNickname = localStorage.getItem('camping_my_nickname') || '';
+        myNicknameInput.value = savedNickname;
+        myNicknameInput.addEventListener('input', (e) => {
+            localStorage.setItem('camping_my_nickname', e.target.value.trim());
+        });
+
+        // 2. 初始化分類分頁與表單下拉選單
+        function initCategoryUI() {
+            const tabs = ['全部', ...CATEGORIES];
+            categoryTabs.innerHTML = tabs.map(cat => `
+                <button data-cat="${cat}" class="cat-tab whitespace-nowrap px-4 py-2 rounded-full text-xs sm:text-sm font-semibold transition-all shadow-xs ${
+                    cat === currentCategory 
+                    ? 'bg-forest text-white shadow-sm' 
+                    : 'bg-white text-gray-600 hover:bg-forest-light hover:text-forest border border-gray-200'
+                }">
+                    ${cat}
+                </button>
+            `).join('');
+
+            categoryTabs.querySelectorAll('.cat-tab').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    currentCategory = btn.dataset.cat;
+                    initCategoryUI();
+                    renderItems();
+                });
+            });
+
+            formCategory.innerHTML = CATEGORIES.map(cat => `<option value="${cat}">${cat}</option>`).join('');
+        }
+
+        // 3. 狀態篩選按鈕事件
+        document.querySelectorAll('.status-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                currentStatus = btn.dataset.status;
+                document.querySelectorAll('.status-btn').forEach(b => {
+                    b.className = 'status-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-medium transition-colors bg-gray-100 text-gray-600 hover:bg-gray-200';
+                });
+                btn.className = 'status-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-medium transition-colors bg-forest text-white';
+                renderItems();
+            });
+        });
+
+        // Toast 提示
+        let toastTimer = null;
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastMessage').textContent = msg;
+            toast.classList.remove('hidden');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => toast.classList.add('hidden'), 2200);
+        }
+
+        // 4. 更新統計儀表板
+        function updateStats() {
+            const total = allItems.length;
+            const unclaimed = allItems.filter(i => !i.assignee || i.assignee.trim() === '').length;
+            const claimed = total - unclaimed;
+            const done = allItems.filter(i => i.checked).length;
+            const pct = total === 0 ? 0 : Math.round((done / total) * 100);
+
+            document.getElementById('statTotal').textContent = total;
+            document.getElementById('statUnclaimed').textContent = unclaimed;
+            document.getElementById('statClaimed').textContent = claimed;
+            document.getElementById('statProgressText').textContent = `${pct}% (${done}/${total})`;
+            document.getElementById('statProgressBar').style.width = `${pct}%`;
+        }
+
+        // 5. 渲染項目清單
+        function renderItems() {
+            updateStats();
+
+            let filtered = allItems.filter(item => {
+                const matchCat = currentCategory === '全部' || item.category === currentCategory;
+                let matchStatus = true;
+                const hasAssignee = Boolean(item.assignee && item.assignee.trim() !== '');
+                if (currentStatus === 'unclaimed') matchStatus = !hasAssignee;
+                else if (currentStatus === 'claimed_pending') matchStatus = hasAssignee && !item.checked;
+                else if (currentStatus === 'done') matchStatus = Boolean(item.checked);
+                return matchCat && matchStatus;
+            });
+
+            if (filtered.length === 0) {
+                itemsContainer.innerHTML = `
+                    <div class="bg-white rounded-2xl p-10 text-center text-gray-400 shadow-sm border border-gray-100">
+                        <i data-lucide="package-open" class="w-10 h-10 mx-auto mb-2 text-gray-300"></i>
+                        <p class="text-sm font-medium">目前這個篩選條件下沒有採買項目</p>
+                    </div>
+                `;
+                lucide.createIcons();
+                return;
+            }
+
+            // 依分類分組顯示（當「全部」時）
+            const groups = {};
+            filtered.forEach(item => {
+                if (!groups[item.category]) groups[item.category] = [];
+                groups[item.category].push(item);
+            });
+
+            const orderedCategories = CATEGORIES.filter(c => groups[c] && groups[c].length > 0);
+            // 處理不在預設列表的異常分類
+            Object.keys(groups).forEach(k => {
+                if (!orderedCategories.includes(k)) orderedCategories.push(k);
+            });
+
+            let html = '';
+            orderedCategories.forEach(cat => {
+                const items = groups[cat];
+                const catDone = items.filter(i => i.checked).length;
+                html += `
+                    <section class="mb-6">
+                        <div class="flex items-center justify-between mb-2.5 px-1">
+                            <h2 class="text-sm sm:text-base font-bold text-forest flex items-center gap-2">
+                                <span class="w-2.5 h-2.5 rounded-full bg-earth"></span>
+                                ${cat}
+                            </h2>
+                            <span class="text-xs text-gray-500 font-medium bg-white px-2.5 py-0.5 rounded-full border border-gray-200">
+                                已買 ${catDone} / ${items.length}
+                            </span>
+                        </div>
+                        <div class="grid grid-cols-1 gap-2.5">
+                            ${items.map(item => renderItemCard(item)).join('')}
+                        </div>
+                    </section>
+                `;
+            });
+
+            itemsContainer.innerHTML = html;
+            lucide.createIcons();
+            bindCardEvents();
+        }
+
+        function escapeHtml(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function renderItemCard(item) {
+            const hasAssignee = item.assignee && item.assignee.trim() !== '';
+            return `
+                <div class="bg-white rounded-2xl p-3.5 sm:p-4 shadow-xs border border-gray-100 hover:border-forest/30 transition-all ${item.checked ? 'item-done bg-gray-50/70' : ''}" data-id="${item.id}">
+                    <div class="flex items-start gap-3">
+                        <!-- 勾選框 -->
+                        <div class="pt-0.5">
+                            <input 
+                                type="checkbox" 
+                                ${item.checked ? 'checked' : ''} 
+                                data-action="toggle-check"
+                                class="checkbox-custom w-5 h-5 rounded-md border-gray-300 text-forest focus:ring-forest cursor-pointer accent-forest"
+                                title="標記已買齊"
+                            >
+                        </div>
+
+                        <!-- 主要內容 (可直接點擊行內編輯) -->
+                        <div class="flex-1 min-w-0">
+                            <div class="flex flex-wrap items-center gap-1.5 mb-1">
+                                ${item.subcategory ? `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-forest-light text-forest">${escapeHtml(item.subcategory)}</span>` : ''}
+                                <span 
+                                    class="item-text text-sm sm:text-base font-bold text-gray-800 cursor-pointer hover:text-forest hover:underline decoration-dashed underline-offset-4" 
+                                    data-action="inline-edit" data-field="name" title="點擊修改品項名稱"
+                                >${escapeHtml(item.name)}</span>
+                            </div>
+
+                            <div class="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-4 text-xs sm:text-sm text-gray-600 mt-1">
+                                <div class="flex items-center gap-1">
+                                    <span class="text-gray-400 text-xs shrink-0">數量：</span>
+                                    <span 
+                                        class="item-text font-medium text-gray-700 cursor-pointer hover:text-forest hover:underline decoration-dashed underline-offset-4" 
+                                        data-action="inline-edit" data-field="quantity" title="點擊修改數量"
+                                    >${item.quantity ? escapeHtml(item.quantity) : '<span class="text-gray-300 italic">點擊填寫</span>'}</span>
+                                </div>
+                                <div class="flex items-start gap-1">
+                                    <span class="text-gray-400 text-xs shrink-0">備註：</span>
+                                    <span 
+                                        class="item-text text-gray-500 cursor-pointer hover:text-forest hover:underline decoration-dashed underline-offset-4" 
+                                        data-action="inline-edit" data-field="note" title="點擊修改備註"
+                                    >${item.note ? escapeHtml(item.note) : '<span class="text-gray-300 italic">點擊新增備註</span>'}</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 右側：認領人與編輯/刪除按鈕 -->
+                        <div class="flex flex-col items-end gap-2 shrink-0">
+                            ${hasAssignee ? `
+                                <button 
+                                    data-action="edit-claim" 
+                                    class="flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-earth-light text-earth-dark border border-amber-200 hover:bg-amber-200 transition-colors"
+                                    title="點擊修改或取消認領"
+                                >
+                                    <i data-lucide="user-check" class="w-3.5 h-3.5"></i>
+                                    <span>${escapeHtml(item.assignee)}</span>
+                                </button>
+                            ` : `
+                                <button 
+                                    data-action="quick-claim" 
+                                    class="flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold bg-earth text-white hover:bg-earth-dark shadow-xs transition-transform active:scale-95"
+                                    title="一鍵認領（使用頂部我的暱稱）"
+                                >
+                                    <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                                    認領
+                                </button>
+                            `}
+
+                            <div class="flex items-center gap-1">
+                                <button data-action="open-edit" class="p-1.5 text-gray-400 hover:text-forest hover:bg-forest-light rounded-lg transition-colors" title="完整編輯">
+                                    <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                                </button>
+                                <button data-action="open-delete" class="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors" title="刪除項目">
+                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // 6. 綁定卡片上的互動事件
+        function bindCardEvents() {
+            itemsContainer.querySelectorAll('[data-id]').forEach(card => {
+                const id = card.dataset.id;
+                const item = allItems.find(i => i.id === id);
+                if (!item) return;
+
+                // 勾選已買齊
+                const checkbox = card.querySelector('[data-action="toggle-check"]');
+                if (checkbox) {
+                    checkbox.addEventListener('change', async (e) => {
+                        const checked = e.target.checked;
+                        await updateItemField(id, { checked });
+                        showToast(checked ? `已標記「${item.name}」為買齊` : `已取消買齊標記`);
+                    });
+                }
+
+                // 一鍵認領
+                const quickClaimBtn = card.querySelector('[data-action="quick-claim"]');
+                if (quickClaimBtn) {
+                    quickClaimBtn.addEventListener('click', async () => {
+                        const myName = myNicknameInput.value.trim();
+                        if (myName) {
+                            await updateItemField(id, { assignee: myName });
+                            showToast(`${myName} 已認領「${item.name}」！`);
+                        } else {
+                            openClaimModal(item);
+                        }
+                    });
+                }
+
+                // 修改認領
+                const editClaimBtn = card.querySelector('[data-action="edit-claim"]');
+                if (editClaimBtn) {
+                    editClaimBtn.addEventListener('click', () => openClaimModal(item));
+                }
+
+                // 完整編輯
+                const editBtn = card.querySelector('[data-action="open-edit"]');
+                if (editBtn) {
+                    editBtn.addEventListener('click', () => openItemModal(item));
+                }
+
+                // 刪除
+                const delBtn = card.querySelector('[data-action="open-delete"]');
+                if (delBtn) {
+                    delBtn.addEventListener('click', () => openDeleteModal(item));
+                }
+
+                // 行內編輯（點擊品項名稱、數量或備註）
+                card.querySelectorAll('[data-action="inline-edit"]').forEach(el => {
+                    el.addEventListener('click', () => {
+                        const field = el.dataset.field;
+                        const currentVal = item[field] || '';
+                        const input = document.createElement('input');
+                        input.type = 'text';
+                        input.value = currentVal;
+                        input.className = 'border border-forest rounded-lg px-2 py-0.5 text-xs sm:text-sm outline-none focus:ring-2 focus:ring-forest/30 w-full max-w-[200px] bg-white';
+                        el.replaceWith(input);
+                        input.focus();
+
+                        const save = async () => {
+                            const newVal = input.value.trim();
+                            if (newVal !== currentVal) {
+                                await updateItemField(id, { [field]: newVal });
+                                showToast('已更新內容');
+                            } else {
+                                renderItems();
+                            }
+                        };
+
+                        input.addEventListener('blur', save);
+                        input.addEventListener('keydown', (e) => {
+                            if (e.key === 'Enter') {
+                                input.blur();
+                            } else if (e.key === 'Escape') {
+                                input.removeEventListener('blur', save);
+                                renderItems();
+                            }
+                        });
+                    });
+                });
+            });
+        }
+
+        // Firestore / LocalStorage 更新輔助函式
+        function saveLocalItems() {
+            localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(allItems));
+        }
+
+        function loadLocalItems() {
+            try {
+                const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+                }
+            } catch (e) {
+                console.warn('讀取本機資料失敗，將使用預設清單');
+            }
+            const seeded = SEED_DATA.map((item, idx) => ({ id: 'local_' + (idx + 1), ...item }));
+            localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(seeded));
+            return seeded;
+        }
+
+        function activateLocalMode(reason = '目前使用本機儲存模式（所有修改會自動保存在此瀏覽器）') {
+            useLocalMode = true;
+            allItems = loadLocalItems();
+            allItems.sort((a, b) => (a.order || 9999) - (b.order || 9999));
+            syncDot.className = 'w-2 h-2 rounded-full bg-amber-500';
+            syncText.textContent = reason;
+            renderItems();
+        }
+
+        async function updateItemField(id, data) {
+            if (useLocalMode) {
+                const target = allItems.find(i => i.id === id);
+                if (target) {
+                    Object.assign(target, data);
+                    saveLocalItems();
+                    renderItems();
+                }
+                return;
+            }
+            try {
+                const ref = doc(itemsColRef, id);
+                await updateDoc(ref, data);
+            } catch (err) {
+                console.error('更新失敗:', err);
+                showToast('雲端更新失敗，已切換為本機保存');
+                activateLocalMode('雲端權限不足 · 已自動切換為本機保存模式');
+                const target = allItems.find(i => i.id === id);
+                if (target) {
+                    Object.assign(target, data);
+                    saveLocalItems();
+                    renderItems();
+                }
+            }
+        }
+
+        // 7. 新增 / 編輯 Modal 邏輯
+        const itemModal = document.getElementById('itemModal');
+        const itemForm = document.getElementById('itemForm');
+
+        function openItemModal(item = null) {
+            document.getElementById('modalTitle').textContent = item ? '編輯採買項目' : '新增採買項目';
+            document.getElementById('editItemId').value = item ? item.id : '';
+            document.getElementById('formCategory').value = item ? item.category : (currentCategory !== '全部' ? currentCategory : CATEGORIES[0]);
+            document.getElementById('formSubcategory').value = item ? (item.subcategory || '') : '';
+            document.getElementById('formName').value = item ? (item.name || '') : '';
+            document.getElementById('formQuantity').value = item ? (item.quantity || '') : '';
+            document.getElementById('formNote').value = item ? (item.note || '') : '';
+            document.getElementById('formAssignee').value = item ? (item.assignee || '') : '';
+
+            itemModal.classList.remove('hidden');
+            itemModal.classList.add('flex');
+        }
+
+        function closeItemModal() {
+            itemModal.classList.add('hidden');
+            itemModal.classList.remove('flex');
+        }
+
+        document.getElementById('openAddModalBtn').addEventListener('click', () => openItemModal(null));
+        document.getElementById('closeItemModal').addEventListener('click', closeItemModal);
+        document.getElementById('cancelItemModal').addEventListener('click', closeItemModal);
+
+        itemForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const id = document.getElementById('editItemId').value;
+            const payload = {
+                category: document.getElementById('formCategory').value,
+                subcategory: document.getElementById('formSubcategory').value.trim(),
+                name: document.getElementById('formName').value.trim(),
+                quantity: document.getElementById('formQuantity').value.trim(),
+                note: document.getElementById('formNote').value.trim(),
+                assignee: document.getElementById('formAssignee').value.trim(),
+            };
+
+            if (useLocalMode) {
+                if (id) {
+                    const target = allItems.find(i => i.id === id);
+                    if (target) Object.assign(target, payload);
+                    showToast(`已更新「${payload.name}」`);
+                } else {
+                    const maxOrder = allItems.reduce((max, i) => Math.max(max, i.order || 0), 0);
+                    allItems.push({ id: 'local_' + Date.now(), ...payload, checked: false, order: maxOrder + 1 });
+                    showToast(`已新增「${payload.name}」`);
+                }
+                saveLocalItems();
+                renderItems();
+                closeItemModal();
+                return;
+            }
+
+            try {
+                if (id) {
+                    await updateDoc(doc(itemsColRef, id), payload);
+                    showToast(`已更新「${payload.name}」`);
+                } else {
+                    const maxOrder = allItems.reduce((max, i) => Math.max(max, i.order || 0), 0);
+                    await addDoc(itemsColRef, { ...payload, checked: false, order: maxOrder + 1 });
+                    showToast(`已新增「${payload.name}」`);
+                }
+                closeItemModal();
+            } catch (err) {
+                console.error('儲存失敗:', err);
+                showToast('儲存失敗，請檢查連線');
+            }
+        });
+
+        // 8. 認領 Modal 邏輯
+        const claimModal = document.getElementById('claimModal');
+        function openClaimModal(item) {
+            document.getElementById('claimItemId').value = item.id;
+            document.getElementById('claimItemTitle').textContent = `項目：${item.name}`;
+            document.getElementById('claimAssigneeInput').value = item.assignee || myNicknameInput.value.trim() || '';
+            claimModal.classList.remove('hidden');
+            claimModal.classList.add('flex');
+            document.getElementById('claimAssigneeInput').focus();
+        }
+        function closeClaimModal() {
+            claimModal.classList.add('hidden');
+            claimModal.classList.remove('flex');
+        }
+        document.getElementById('closeClaimModal').addEventListener('click', closeClaimModal);
+        document.getElementById('cancelClaimBtn').addEventListener('click', closeClaimModal);
+        document.getElementById('saveClaimBtn').addEventListener('click', async () => {
+            const id = document.getElementById('claimItemId').value;
+            const assignee = document.getElementById('claimAssigneeInput').value.trim();
+            if (assignee) {
+                myNicknameInput.value = assignee;
+                localStorage.setItem('camping_my_nickname', assignee);
+            }
+            await updateItemField(id, { assignee });
+            showToast(assignee ? `已指派給 ${assignee}` : '已取消認領');
+            closeClaimModal();
+        });
+        document.getElementById('clearClaimBtn').addEventListener('click', async () => {
+            const id = document.getElementById('claimItemId').value;
+            await updateItemField(id, { assignee: '' });
+            showToast('已取消認領');
+            closeClaimModal();
+        });
+
+        // 9. 刪除確認 Modal 邏輯
+        const deleteModal = document.getElementById('deleteModal');
+        function openDeleteModal(item) {
+            document.getElementById('deleteItemId').value = item.id;
+            document.getElementById('deleteItemName').textContent = `「${item.name}」刪除後將同步從所有人的清單中移除。`;
+            deleteModal.classList.remove('hidden');
+            deleteModal.classList.add('flex');
+        }
+        function closeDeleteModal() {
+            deleteModal.classList.add('hidden');
+            deleteModal.classList.remove('flex');
+        }
+        document.getElementById('cancelDeleteBtn').addEventListener('click', closeDeleteModal);
+        document.getElementById('confirmDeleteBtn').addEventListener('click', async () => {
+            const id = document.getElementById('deleteItemId').value;
+            if (!id) return;
+
+            if (useLocalMode) {
+                allItems = allItems.filter(i => i.id !== id);
+                saveLocalItems();
+                renderItems();
+                closeDeleteModal();
+                showToast('已刪除項目');
+                return;
+            }
+
+            try {
+                await deleteDoc(doc(itemsColRef, id));
+                closeDeleteModal();
+                showToast('已刪除項目');
+            } catch (err) {
+                console.error('刪除失敗:', err);
+                showToast('刪除失敗，請檢查連線');
+            }
+        });
+
+        // 10. 初始化 Firebase 與即時同步（支援直接部署到 GitHub Pages）
+        // 已填入你的 Firebase 設定
+        const MY_FIREBASE_CONFIG = {
+            apiKey: "AIzaSyANXmuqZeoZEPmvYjrpvqX4rmcGX2HYJd0",
+            authDomain: "camping-fea76.firebaseapp.com",
+            databaseURL: "https://camping-fea76-default-rtdb.firebaseio.com",
+            projectId: "camping-fea76",
+            storageBucket: "camping-fea76.firebasestorage.app",
+            messagingSenderId: "340743389473",
+            appId: "1:340743389473:web:7e25e3be170ac8133a7e60"
+        };
+        const MY_APP_ID = 'camping-2026-1225';
+
+        async function initApp() {
+            initCategoryUI();
+            lucide.createIcons();
+
+            try {
+                let firebaseConfig = null;
+                let appId = MY_APP_ID;
+
+                if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+                    firebaseConfig = JSON.parse(__firebase_config);
+                    appId = typeof __app_id !== 'undefined' ? __app_id : MY_APP_ID;
+                } else if (MY_FIREBASE_CONFIG.apiKey && MY_FIREBASE_CONFIG.projectId) {
+                    firebaseConfig = MY_FIREBASE_CONFIG;
+                }
+
+                if (!firebaseConfig) {
+                    activateLocalMode('已載入本機模式（填入 Firebase 設定後即可多人同步）');
+                    return;
+                }
+
+                const app = initializeApp(firebaseConfig);
+                const auth = getAuth(app);
+                db = getFirestore(app);
+
+                // 先進行驗證（遵循 RULE 3）
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+
+                const user = auth.currentUser;
+                if (!user) {
+                    activateLocalMode('驗證未完成 · 已自動切換為本機模式');
+                    return;
+                }
+
+                // 嚴格路徑（遵循 RULE 1）
+                itemsColRef = collection(db, 'artifacts', appId, 'public', 'data', 'camping_items');
+
+                // 首次載入檢查是否為空，若為空則自動匯入 49 項預設資料
+                const initialSnap = await getDocs(itemsColRef);
+                if (initialSnap.empty) {
+                    syncText.textContent = '首次啟動，正在匯入 49 項預設露營清單...';
+                    const batch = writeBatch(db);
+                    SEED_DATA.forEach(item => {
+                        const newDocRef = doc(itemsColRef);
+                        batch.set(newDocRef, item);
+                    });
+                    await batch.commit();
+                }
+
+                // 即時監聽所有變更（不使用複合查詢，遵循 RULE 2）
+                onSnapshot(itemsColRef, (snapshot) => {
+                    const list = [];
+                    snapshot.forEach(docSnap => {
+                        list.push({ id: docSnap.id, ...docSnap.data() });
+                    });
+                    // 在前端記憶體排序
+                    list.sort((a, b) => (a.order || 9999) - (b.order || 9999));
+                    allItems = list;
+
+                    syncDot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+                    syncText.textContent = '已連線 · 多人即時同步中';
+                    renderItems();
+                }, (error) => {
+                    console.warn('監聽資料權限不足，切換為本機模式:', error);
+                    activateLocalMode('雲端權限受限 · 已自動切換為本機模式（功能皆可正常使用）');
+                });
+
+            } catch (err) {
+                console.warn('Firebase 權限不足或無法連線，自動切換為本機模式:', err);
+                activateLocalMode('雲端權限受限 · 已自動切換為本機模式（功能皆可正常使用）');
+            }
+        }
+
+        window.addEventListener('DOMContentLoaded', initApp);
+    </script>
+</body>
+</html>
