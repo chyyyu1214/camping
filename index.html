@@ -148,18 +148,15 @@
                 <button data-status="claimed_pending" class="status-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-medium transition-colors bg-gray-100 text-gray-600 hover:bg-gray-200">已認領未買</button>
                 <button data-status="done" class="status-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-medium transition-colors bg-gray-100 text-gray-600 hover:bg-gray-200">已買齊</button>
             </div>
-            <button id="openAddModalBtn" class="flex items-center justify-center gap-1.5 bg-earth hover:bg-earth-dark text-white px-4 py-2 rounded-xl text-sm font-semibold shadow-sm transition-all active:scale-95 shrink-0">
-                <i data-lucide="plus" class="w-4 h-4"></i>
-                新增採買項目
-            </button>
-        </div>
-
-        <!-- 清單容器 -->
-        <div id="itemsContainer" class="space-y-3">
-            <!-- 載入中骨架 -->
-            <div class="bg-white rounded-2xl p-8 text-center text-gray-400 shadow-sm border border-gray-100">
-                <i data-lucide="loader-2" class="w-6 h-6 animate-spin mx-auto mb-2 text-forest"></i>
-                <p class="text-sm">正在載入露營採買清單...</p>
+            <div class="flex items-center gap-2 shrink-0">
+                <button id="openExportModalBtn" class="flex-1 sm:flex-initial flex items-center justify-center gap-1.5 bg-forest-light hover:bg-green-200/70 text-forest border border-forest/20 px-3.5 py-2 rounded-xl text-sm font-semibold shadow-xs transition-all active:scale-95">
+                    <i data-lucide="file-text" class="w-4 h-4"></i>
+                    匯出我的清單
+                </button>
+                <button id="openAddModalBtn" class="flex-1 sm:flex-initial flex items-center justify-center gap-1.5 bg-earth hover:bg-earth-dark text-white px-4 py-2 rounded-xl text-sm font-semibold shadow-sm transition-all active:scale-95">
+                    <i data-lucide="plus" class="w-4 h-4"></i>
+                    新增採買項目
+                </button>
             </div>
         </div>
     </main>
@@ -214,72 +211,46 @@
         </div>
     </div>
 
-    <!-- 認領人快速輸入 / 修改 Modal -->
-    <div id="claimModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 backdrop-blur-xs p-4">
-        <div class="bg-white rounded-2xl w-full max-w-sm shadow-xl overflow-hidden">
-            <div class="bg-earth text-white px-5 py-3 flex items-center justify-between">
-                <h2 class="font-bold text-base">設定認領人</h2>
-                <button type="button" id="closeClaimModal" class="text-white/80 hover:text-white p-1">
+    <!-- 匯出清單 Modal -->
+    <div id="exportModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 backdrop-blur-xs p-4">
+        <div class="bg-white rounded-2xl w-full max-w-lg shadow-xl overflow-hidden flex flex-col max-h-[90vh]">
+            <div class="bg-forest text-white px-5 py-3.5 flex items-center justify-between shrink-0">
+                <h2 class="font-bold text-base flex items-center gap-2">
+                    <i data-lucide="file-text" class="w-5 h-5 text-amber-300"></i>
+                    匯出我的分類清單
+                </h2>
+                <button type="button" id="closeExportModal" class="text-white/80 hover:text-white p-1">
                     <i data-lucide="x" class="w-5 h-5"></i>
                 </button>
             </div>
-            <div class="p-5 space-y-4">
-                <p id="claimItemTitle" class="text-sm font-medium text-gray-700"></p>
-                <input type="hidden" id="claimItemId">
-                <div>
-                    <label class="block text-xs font-semibold text-gray-600 mb-1">認領人姓名</label>
-                    <input type="text" id="claimAssigneeInput" placeholder="輸入你的名字" class="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-earth">
-                    <p class="text-[11px] text-gray-400 mt-1">若想取消認領，請將此欄位清空或點擊「取消認領」</p>
-                </div>
-                <div class="flex items-center justify-between pt-1">
-                    <button type="button" id="clearClaimBtn" class="px-3 py-2 rounded-xl text-xs font-medium text-red-600 bg-red-50 hover:bg-red-100">取消認領</button>
-                    <div class="flex gap-2">
-                        <button type="button" id="cancelClaimBtn" class="px-4 py-2 rounded-xl text-sm font-medium text-gray-600 bg-gray-100 hover:bg-gray-200">取消</button>
-                        <button type="button" id="saveClaimBtn" class="px-4 py-2 rounded-xl text-sm font-semibold text-white bg-earth hover:bg-earth-dark">確認認領</button>
+            <div class="p-5 space-y-3.5 flex-1 overflow-y-auto">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                    <div class="flex items-center gap-2 flex-1">
+                        <label for="exportTargetSelect" class="text-xs font-semibold text-gray-600 whitespace-nowrap">匯出對象：</label>
+                        <select id="exportTargetSelect" class="flex-1 border border-gray-200 rounded-xl px-3 py-1.5 text-sm outline-none focus:ring-2 focus:ring-forest bg-white">
+                            <!-- JS 動態填入 -->
+                        </select>
                     </div>
+                    <label class="flex items-center gap-1.5 text-xs font-medium text-gray-600 cursor-pointer select-none whitespace-nowrap">
+                        <input type="checkbox" id="exportIncludeDone" checked class="w-4 h-4 rounded border-gray-300 text-forest focus:ring-forest accent-forest">
+                        包含已買齊項目
+                    </label>
+                </div>
+                <div>
+                    <textarea id="exportPreviewText" readonly rows="12" class="w-full border border-gray-200 rounded-xl p-3 text-xs sm:text-sm font-mono bg-cream/60 text-gray-800 outline-none focus:ring-2 focus:ring-forest leading-relaxed resize-none"></textarea>
+                    <p class="text-[11px] text-gray-400 mt-1">💡 複製後可直接貼到 LINE 記事本、群組或手機備忘錄。</p>
                 </div>
             </div>
-        </div>
-    </div>
-
-    <!-- 刪除確認 Modal (避免使用 confirm()) -->
-    <div id="deleteModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 backdrop-blur-xs p-4">
-        <div class="bg-white rounded-2xl w-full max-w-sm shadow-xl overflow-hidden p-5">
-            <h3 class="text-base font-bold text-gray-800 mb-2">確定要刪除這個項目嗎？</h3>
-            <p id="deleteItemName" class="text-sm text-gray-500 mb-5"></p>
-            <input type="hidden" id="deleteItemId">
-            <div class="flex justify-end gap-2">
-                <button type="button" id="cancelDeleteBtn" class="px-4 py-2 rounded-xl text-sm font-medium text-gray-600 bg-gray-100 hover:bg-gray-200">取消</button>
-                <button type="button" id="confirmDeleteBtn" class="px-4 py-2 rounded-xl text-sm font-semibold text-white bg-red-600 hover:bg-red-700">確定刪除</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- 新增子項認領 Modal -->
-    <div id="subItemModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 backdrop-blur-xs p-4">
-        <div class="bg-white rounded-2xl w-full max-w-sm shadow-xl overflow-hidden">
-            <div class="bg-forest text-white px-5 py-3 flex items-center justify-between">
-                <h2 class="font-bold text-base">新增子項 / 分攤認領</h2>
-                <button type="button" id="closeSubItemModal" class="text-white/80 hover:text-white p-1">
-                    <i data-lucide="x" class="w-5 h-5"></i>
+            <div class="px-5 py-3.5 bg-gray-50 border-t border-gray-100 flex flex-wrap justify-end gap-2 shrink-0">
+                <button type="button" id="downloadExportBtn" class="px-4 py-2 rounded-xl text-sm font-medium text-forest bg-forest-light hover:bg-green-200/70 flex items-center gap-1.5 transition-colors">
+                    <i data-lucide="download" class="w-4 h-4"></i>
+                    下載 .txt
+                </button>
+                <button type="button" id="copyExportBtn" class="px-5 py-2 rounded-xl text-sm font-semibold text-white bg-earth hover:bg-earth-dark shadow-sm flex items-center gap-1.5 transition-transform active:scale-95">
+                    <i data-lucide="copy" class="w-4 h-4"></i>
+                    一鍵複製
                 </button>
             </div>
-            <form id="subItemForm" class="p-5 space-y-3.5">
-                <input type="hidden" id="subParentId">
-                <p id="subParentTitle" class="text-xs font-semibold text-forest bg-forest-light px-3 py-1.5 rounded-lg"></p>
-                <div>
-                    <label class="block text-xs font-semibold text-gray-600 mb-1">認領人 *</label>
-                    <input type="text" id="subAssigneeInput" required placeholder="輸入認領人姓名" class="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-forest">
-                </div>
-                <div>
-                    <label class="block text-xs font-semibold text-gray-600 mb-1">負責數量 / 內容 *</label>
-                    <input type="text" id="subNoteInput" required placeholder="例：2 桶、1 個砧板、500g" class="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-forest">
-                </div>
-                <div class="flex justify-end gap-2 pt-1">
-                    <button type="button" id="cancelSubItemBtn" class="px-4 py-2 rounded-xl text-sm font-medium text-gray-600 bg-gray-100 hover:bg-gray-200">取消</button>
-                    <button type="submit" class="px-4 py-2 rounded-xl text-sm font-semibold text-white bg-forest hover:bg-forest-dark">新增子項</button>
-                </div>
-            </form>
         </div>
     </div>
 
@@ -1143,6 +1114,195 @@
             await updateItemField(parentId, { subItems: currentSubs });
             showToast(`${assignee} 已新增子項認領！`);
             closeSubItemModal();
+        });
+
+        // 9.6 匯出個人分類清單 Modal 邏輯
+        const exportModal = document.getElementById('exportModal');
+        const exportTargetSelect = document.getElementById('exportTargetSelect');
+        const exportIncludeDone = document.getElementById('exportIncludeDone');
+        const exportPreviewText = document.getElementById('exportPreviewText');
+
+        function getAllAssignees() {
+            const set = new Set();
+            allItems.forEach(item => {
+                if (item.assignee && item.assignee.trim()) set.add(item.assignee.trim());
+                const subs = Array.isArray(item.subItems) ? item.subItems : [];
+                subs.forEach(sub => {
+                    if (sub.assignee && sub.assignee.trim()) set.add(sub.assignee.trim());
+                });
+            });
+            const myName = myNicknameInput.value.trim();
+            return Array.from(set).sort((a, b) => {
+                if (myName && a === myName) return -1;
+                if (myName && b === myName) return 1;
+                return a.localeCompare(b, 'zh-Hant');
+            });
+        }
+
+        function generateExportText() {
+            const target = exportTargetSelect.value;
+            const includeDone = exportIncludeDone.checked;
+            const isAll = target === '__ALL__';
+
+            const grouped = {};
+            let totalCount = 0;
+            let doneCount = 0;
+
+            allItems.forEach(item => {
+                const cat = item.category || '其他';
+                const itemAssignee = (item.assignee || '').trim();
+                const subs = Array.isArray(item.subItems) ? item.subItems : [];
+
+                if (isAll) {
+                    if (!includeDone && item.checked && subs.every(s => s.checked)) return;
+                    if (!grouped[cat]) grouped[cat] = [];
+                    grouped[cat].push({
+                        checked: Boolean(item.checked),
+                        name: item.name,
+                        quantity: item.quantity || '',
+                        note: item.note || '',
+                        assignee: itemAssignee || '未認領',
+                        subs: subs.filter(s => includeDone || !s.checked)
+                    });
+                    totalCount++;
+                    if (item.checked) doneCount++;
+                } else {
+                    // 主項目是否為該成員認領
+                    if (itemAssignee === target && (includeDone || !item.checked)) {
+                        if (!grouped[cat]) grouped[cat] = [];
+                        grouped[cat].push({
+                            checked: Boolean(item.checked),
+                            name: item.name,
+                            quantity: item.quantity || '',
+                            note: item.note || '',
+                            isSub: false
+                        });
+                        totalCount++;
+                        if (item.checked) doneCount++;
+                    }
+                    // 子項目是否為該成員認領
+                    subs.forEach(sub => {
+                        if ((sub.assignee || '').trim() === target && (includeDone || !sub.checked)) {
+                            if (!grouped[cat]) grouped[cat] = [];
+                            grouped[cat].push({
+                                checked: Boolean(sub.checked),
+                                name: `${item.name}（子項分攤）`,
+                                quantity: sub.note || '',
+                                note: '',
+                                isSub: true
+                            });
+                            totalCount++;
+                            if (sub.checked) doneCount++;
+                        }
+                    });
+                }
+            });
+
+            const headerTitle = isAll
+                ? `🏕️ 12/25–12/27 露營採買與裝備總清單`
+                : `🏕️ 12/25–12/27 露營採買清單｜${target} 的負責項目`;
+            const lines = [
+                headerTitle,
+                `狀態：共 ${totalCount} 項` + (includeDone ? `（已買齊 ${doneCount} / ${totalCount}）` : '（僅顯示未買齊項目）'),
+                `==============================`,
+                ``
+            ];
+
+            if (totalCount === 0) {
+                lines.push(includeDone
+                    ? `目前沒有找到「${target}」認領的項目。`
+                    : `🎉 太棒了！${isAll ? '所有' : target + ' 的'}項目都已經買齊了！`
+                );
+                exportPreviewText.value = lines.join('\n');
+                return;
+            }
+
+            const orderedCats = CATEGORIES.filter(c => grouped[c] && grouped[c].length > 0);
+            Object.keys(grouped).forEach(k => {
+                if (!orderedCats.includes(k)) orderedCats.push(k);
+            });
+
+            orderedCats.forEach(cat => {
+                lines.push(`【${cat}】`);
+                grouped[cat].forEach(entry => {
+                    const mark = entry.checked ? '✅' : '⬜';
+                    const qty = entry.quantity ? ` - ${entry.quantity}` : '';
+                    const note = entry.note ? `（${entry.note}）` : '';
+                    const who = isAll ? ` [${entry.assignee}]` : '';
+                    lines.push(`${mark} ${entry.name}${qty}${note}${who}`);
+                    if (isAll && entry.subs && entry.subs.length > 0) {
+                        entry.subs.forEach(s => {
+                            const smark = s.checked ? '✅' : '⬜';
+                            lines.push(`   ↳ ${smark} ${s.assignee}：${s.note}`);
+                        });
+                    }
+                });
+                lines.push('');
+            });
+
+            exportPreviewText.value = lines.join('\n').trim();
+        }
+
+        function openExportModal() {
+            const assignees = getAllAssignees();
+            const myName = myNicknameInput.value.trim();
+
+            exportTargetSelect.innerHTML = [
+                ...assignees.map(n => `<option value="${escapeHtml(n)}">${escapeHtml(n)}${myName && n === myName ? ' (我)' : ''}</option>`),
+                `<option value="__ALL__">全部成員（完整總清單）</option>`
+            ].join('');
+
+            if (currentAssigneeFilter !== 'all' && assignees.includes(currentAssigneeFilter)) {
+                exportTargetSelect.value = currentAssigneeFilter;
+            } else if (myName && assignees.includes(myName)) {
+                exportTargetSelect.value = myName;
+            } else if (assignees.length > 0) {
+                exportTargetSelect.value = assignees[0];
+            } else {
+                exportTargetSelect.value = '__ALL__';
+            }
+
+            generateExportText();
+            exportModal.classList.remove('hidden');
+            exportModal.classList.add('flex');
+        }
+
+        function closeExportModal() {
+            exportModal.classList.add('hidden');
+            exportModal.classList.remove('flex');
+        }
+
+        document.getElementById('openExportModalBtn').addEventListener('click', openExportModal);
+        document.getElementById('closeExportModal').addEventListener('click', closeExportModal);
+        exportTargetSelect.addEventListener('change', generateExportText);
+        exportIncludeDone.addEventListener('change', generateExportText);
+
+        document.getElementById('copyExportBtn').addEventListener('click', () => {
+            exportPreviewText.select();
+            exportPreviewText.setSelectionRange(0, 99999);
+            try {
+                document.execCommand('copy');
+                showToast('已複製清單！可直接貼到 LINE 或備忘錄');
+            } catch (e) {
+                showToast('複製失敗，請手動全選複製');
+            }
+        });
+
+        document.getElementById('downloadExportBtn').addEventListener('click', () => {
+            const target = exportTargetSelect.value;
+            const filename = target === '__ALL__'
+                ? '露營採買總清單_1225-1227.txt'
+                : `露營採買清單_${target}_1225-1227.txt`;
+            const blob = new Blob([exportPreviewText.value], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast(`已下載 ${filename}`);
         });
 
         // 10. 初始化 Firebase 與即時同步（支援直接部署到 GitHub Pages）
